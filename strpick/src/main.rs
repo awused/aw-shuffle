@@ -33,6 +33,11 @@ enum Command {
         /// Keep old values in the persistent database even if they're not present in the values
         /// being shuffled this time.
         keep_old: bool,
+
+        #[arg(long)]
+        /// Bias to use for this command.
+        /// Default 2.0. Larger values bias it more strongly towards less recently selected items.
+        bias: Option<f64>,
     },
     /// Dump the current contents of the database to stdout.
     /// This will work on any aw-shuffler databases that store strings.
@@ -48,7 +53,7 @@ fn main() {
 
 
     match &opt.cmd {
-        Command::Pick { num, keep_old } => pick(&opt.db, *num, *keep_old),
+        Command::Pick { num, keep_old, bias } => pick(&opt.db, *num, *keep_old, *bias),
         Command::Dump => dump(&opt.db, |v| {
             if let rmpv::Value::String(s) = v {
                 s.as_str().unwrap().to_owned()
@@ -103,13 +108,17 @@ fn print(mut vals: Vec<(String, u64)>) {
     }
 }
 
-fn pick(db: &Path, num: usize, keep_old: bool) {
+fn pick(db: &Path, num: usize, keep_old: bool, bias: Option<f64>) {
     let stdin = io::stdin();
     let strings: Vec<_> = stdin.lock().lines().map_while(Result::ok).collect();
 
     let strings = if !strings.is_empty() { Some(strings) } else { None };
 
-    let options = ShuffleOptions::default().keep_unrecognized(keep_old);
+    let mut options = ShuffleOptions::default().keep_unrecognized(keep_old);
+
+    if let Some(bias) = bias {
+        options = options.bias(bias);
+    }
 
     let mut s: Shuffler<String> = Shuffler::new(db, options, strings)
         .unwrap_or_else(|e| panic!("Failed to open the database at {db:?}: {e}"));

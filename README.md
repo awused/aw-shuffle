@@ -94,9 +94,13 @@ Install with `cargo install --locked --git https://github.com/awused/aw-shuffle 
 
 Builds an in-memory 1-dimensional min/max k-d tree and tracks the recency of each item by assigning each one a generation. Every time an item is selected, it gets assigned a new generation one higher than the previous maximum generation.
 
-To select the next item it randomly selects a number between the maximum and minimum generations and picks a random index in the tree. Using that index it searches forward until it finds the first item with a generation older than that random number, wrapping around to the beginning of the tree if necessary. This biases the selector towards less recently selected items in `O(log(n))` time.
+To select the next item it randomly selects a number between the maximum and minimum generations and picks a random index in the tree. Using that index it searches forward until it finds the first item with a generation older than that random number, wrapping around to the beginning of the tree if necessary. This biases the selector towards less recently selected items in `O(log(n))` time. The weighting is done by generations, not by a count of items at each generation, so as an item remains unselected it becomes dramatically more likely to be selected.
 
 For the currently implemented [`rocksdb::Shuffler`](persistent::rocksdb::Shuffler) all database reads and writes are performed synchronously, but batching is used where appropriate to attempt to limit the impact of operations on many items.
+
+### Biasing
+
+The bias works as an exponent on the proportion of the generations considered. If there are generations 0 to 99 in the shuffler, we first roll a random number in the range [0, 1), raise it to the exponent of the provided bias (default 2.0), and only consider items with a generation in that portion of the oldest generations. With the default 2.0, that means 50% of the time (random values from 0 to 0.5) the selection will be from items at least as old as generation 25, even if there happens to be only one item in that range.
 
 ## Limitations
 

@@ -96,11 +96,7 @@ pub trait AwShuffler: private::Sealed {
     /// Returns `Ok(None)` when the shuffler is empty.
     fn try_unique_n(&mut self, n: usize) -> Result<Option<Vec<&Self::Item>>, Self::Error> {
         let s = self.size();
-        if s == 0 || s < n {
-            self.next_n(n)
-        } else {
-            self.unique_n(n)
-        }
+        if s == 0 || s < n { self.next_n(n) } else { self.unique_n(n) }
     }
 
     /// Returns the number of items currently in the shuffler.
@@ -362,10 +358,7 @@ where
             selected.push(node)
         }
 
-        let output = selected
-            .into_iter()
-            .map(|n| unsafe { n.as_ref().get() })
-            .collect();
+        let output = selected.into_iter().map(|n| unsafe { n.as_ref().get() }).collect();
 
         Ok(Some(output))
     }
@@ -395,10 +388,7 @@ where
             selected.push(node)
         }
 
-        let output = selected
-            .into_iter()
-            .map(|n| unsafe { n.as_ref().get() })
-            .collect();
+        let output = selected.into_iter().map(|n| unsafe { n.as_ref().get() }).collect();
 
         Ok(Some(output))
     }
